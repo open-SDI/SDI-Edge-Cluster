@@ -9,7 +9,7 @@
 
 ### 방법 1: k3s-agent 재시작 (권장)
 
-**turtlebot-burger-3 노드에 SSH 접속 후:**
+**워커 노드(`<worker-node>`)에 SSH 접속 후:**
 
 ```bash
 # k3s-agent 상태 확인
@@ -32,18 +32,18 @@ kubectl get nodes -w
 
 ### 방법 2: 노드 재등록
 
-**turtlebot-burger-3 노드에서:**
+**워커 노드(`<worker-node>`)에서:**
 
 ```bash
 # 1. k3s-agent 중지
 sudo systemctl stop k3s-agent
 
-# 2. Control-plane에서 토큰 가져오기 (keti-csm에서 실행)
+# 2. Control-plane에서 토큰 가져오기 (control-plane 노드에서 실행)
 # sudo cat /var/lib/rancher/k3s/server/node-token
 
-# 3. turtlebot-burger-3에서 토큰과 IP 설정
+# 3. <worker-node>에서 토큰과 IP 설정
 export K3S_TOKEN="<위에서 복사한 토큰>"
-export K3S_URL="https://10.0.0.39:6443"  # keti-csm IP
+export K3S_URL="https://<control-plane-ip>:6443"
 
 # 4. k3s-agent 재설치
 curl -sfL https://get.k3s.io | K3S_URL=${K3S_URL} K3S_TOKEN=${K3S_TOKEN} sh -
@@ -54,13 +54,13 @@ sudo systemctl start k3s-agent
 
 ### 방법 3: 자동 복구 스크립트 사용
 
-**turtlebot-burger-3 노드에서:**
+**워커 노드(`<worker-node>`)에서:**
 
 ```bash
 # 스크립트 복사 (control-plane에서)
-scp scripts/etri-setup/k3s/fix-notready-node.sh root@10.0.0.201:/tmp/
+scp scripts/etri-setup/k3s/fix-notready-node.sh root@<worker-node-ip>:/tmp/
 
-# turtlebot-burger-3에서 실행
+# <worker-node>에서 실행
 sudo bash /tmp/fix-notready-node.sh
 ```
 
@@ -70,24 +70,24 @@ sudo bash /tmp/fix-notready-node.sh
 ```bash
 # 노드 상태 확인
 kubectl get nodes
-kubectl describe node turtlebot-burger-3
+kubectl describe node <worker-node>
 
 # 네트워크 연결 확인
-ping 10.0.0.201
-nc -zv 10.0.0.201 10250
+ping <worker-node-ip>
+nc -zv <worker-node-ip> 10250
 
 # 노드의 Pod 확인
-kubectl get pods -A -o wide | grep turtlebot-burger-3
+kubectl get pods -A -o wide | grep <worker-node>
 ```
 
-**turtlebot-burger-3 노드에서:**
+**워커 노드(`<worker-node>`)에서:**
 ```bash
 # k3s-agent 상태
 sudo systemctl status k3s-agent
 
 # 네트워크 연결 확인
-ping 10.0.0.39  # control-plane IP
-nc -zv 10.0.0.39 6443
+ping <control-plane-ip>
+nc -zv <control-plane-ip> 6443
 
 # k3s 프로세스 확인
 ps aux | grep k3s
